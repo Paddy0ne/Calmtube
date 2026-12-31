@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CalmTube</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+  :root { --ink:#23302A; --ink-soft:#5B6B62; --sage:#6E8F7C; --sage-dark:#4E6B5A; --sage-light:#B9CDBB; --bg:#EEF0E8; --panel:#FFFFFF; --line:#DCE3D9; --clay:#B15A4A; --amber:#B08A5A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); font-family:'Karla',system-ui,sans-serif; color:var(--ink); }
+  button,input,select { font-family:inherit; }
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid var(--sage-dark); outline-offset:2px; }
+  header { background:var(--panel); border-bottom:1px solid var(--line); padding:12px 16px; position:sticky; top:0; z-index:10; }
+  .header-inner { max-width:1040px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .logo { display:flex; align-items:center; gap:10px; }
+  .logo-icon { width:34px; height:34px; border-radius:10px; background:var(--sage); display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .logo-text { font-family:'Fraunces',serif; font-size:21px; font-weight:600; letter-spacing:-0.3px; }
+  .tabbar { display:flex; background:#E4E9E0; border-radius:10px; padding:3px; }
+  .tab-btn { border:none; cursor:pointer; padding:7px 14px; border-radius:8px; font-size:13.5px; font-weight:600; background:transparent; color:var(--ink-soft); }
+  .tab-btn.active { background:var(--panel); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  main { max-width:1040px; margin:0 auto; padding:22px 16px 64px; }
+  h2,h3 { font-family:'Fraunces',serif; font-weight:600; margin:0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .pill { font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; display:inline-block; }
+  .pill-neutral { background:#E4E9E0; color:var(--ink-soft); }
+  .pill-warn { background:#F3E2D6; color:#8A5A34; }
+  .pill-calm { background:#DCE9DF; color:var(--sage-dark); }
+  .muted { color:var(--ink-soft); font-size:13px; }
+  .toggle-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .toggle-label { font-size:14.5px; font-weight:600; }
+  .toggle-desc { font-size:13px; color:var(--ink-soft); margin-top:2px; }
+  .switch { width:42px; height:24px; border-radius:12px; position:relative; cursor:pointer; border:none; padding:0; background:#D8DED4; transition:background .2s; flex-shrink:0; }
+  .switch.on { background:var(--sage); }
+  .switch-knob { position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+  .switch.on .switch-knob { left:20px; }
+  .player { position:relative; aspect-ratio:16/9; background:#000; border-radius:12px; overflow:hidden; }
+  .player iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .player:fullscreen { aspect-ratio:auto; border-radius:0; }
+  .player:-webkit-full-screen { aspect-ratio:auto; border-radius:0; }
+  .tap { position:absolute; inset:0; z-index:2; cursor:pointer; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; }
+  .tap .ico { display:none; width:84px; height:84px; border-radius:50%; background:rgba(0,0,0,.5); color:#fff; font-size:38px; align-items:center; justify-content:center; }
+  .tap.paused .ico { display:flex; }
+  .fsbtn { position:absolute; right:8px; bottom:8px; z-index:3; width:40px; height:40px; border-radius:10px; border:none; background:rgba(0,0,0,.5); color:#fff; font-size:20px; cursor:pointer; }
+  .endcard { aspect-ratio:16/9; border-radius:12px; background:linear-gradient(135deg,var(--sage-light),var(--sage)); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:15px; color:var(--ink); }
+  .demo-thumb { aspect-ratio:16/9; border-radius:12px; background:linear-gradient(135deg,var(--sage-light),var(--sage)); display:flex; align-items:center; justify-content:center; font-size:56px; }
+  .video-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+  .video-card { text-align:left; background:var(--panel); border:1.5px solid var(--line); border-radius:14px; padding:10px; cursor:pointer; display:flex; flex-direction:column; gap:8px; width:100%; }
+  .video-card.selected { border-color:var(--sage); }
+  .video-card.disabled { opacity:.5; cursor:not-allowed; }
+  .thumb-small { aspect-ratio:16/9; border-radius:9px; background:linear-gradient(135deg,var(--sage-light),#EDF1E8); display:flex; align-items:center; justify-content:center; font-size:30px; position:relative; overflow:hidden; }
+  .thumb-small img { width:100%; height:100%; object-fit:cover; display:block; }
+  .dial-corner { position:absolute; top:5px; right:5px; background:rgba(255,255,255,.92); border-radius:50%; }
+  .vtitle { font-size:13.5px; font-weight:600; line-height:1.3; margin-bottom:3px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+  .vmeta { font-size:12px; color:var(--ink-soft); }
+  .empty-state { background:var(--panel); border:1px dashed var(--line); border-radius:14px; padding:28px; text-align:center; color:var(--ink-soft); font-size:14px; }
+  .parent-grid { display:grid; grid-template-columns:1.1fr 1fr; gap:16px; }
+  @media (max-width:760px) { .parent-grid { grid-template-columns:1fr; } }
+  .span2 { grid-column:1/-1; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; align-items:center; }
+  .stat { min-width:120px; }
+  .stat-label { margin-bottom:4px; font-size:12px; color:var(--ink-soft); }
+  .stat-value { font-family:'IBM Plex Mono',monospace; font-size:18px; font-weight:600; }
+  .slider-row { display:flex; justify-content:space-between; font-size:14px; font-weight:600; margin-bottom:6px; }
+  input[type=range] { width:100%; accent-color:var(--sage-dark); }
+  input[type=number],input[type=text],input[type=password],select { padding:9px 10px; border-radius:8px; border:1px solid var(--line); font-size:14px; background:var(--panel); color:var(--ink); }
+  .full { width:100%; }
+  .btn { background:var(--sage-dark); color:#fff; border:none; border-radius:10px; padding:11px 16px; font-size:14.5px; font-weight:600; cursor:pointer; }
+  .btn-ghost { background:none; color:var(--ink); border:1px solid var(--line); }
+  .btn-sm { padding:7px 12px; font-size:13px; border-radius:8px; }
+  .channel-row { display:flex; align-items:center; justify-content:space-between; width:100%; background:none; border:none; cursor:pointer; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; color:var(--ink); text-align:left; }
+  .checkbox { width:20px; height:20px; border-radius:6px; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; flex-shrink:0; }
+  .checkbox.checked { background:var(--sage-dark); border-color:var(--sage-dark); }
+  details.vrow { border-bottom:1px solid var(--line); padding:8px 0; }
+  details.vrow summary { cursor:pointer; display:flex; align-items:center; gap:10px; list-style:none; }
+  details.vrow summary::-webkit-details-marker { display:none; }
+  details.vrow ul { margin:8px 0 4px 40px; padding-left:16px; font-size:13px; color:var(--ink-soft); }
+  .bar-chart { display:flex; align-items:flex-end; gap:12px; height:150px; border-bottom:1px solid var(--line); }
+  .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+  .bar { width:60%; border-radius:6px 6px 0 0; min-height:2px; }
+  .bar-value { font-size:11px; color:var(--ink-soft); margin-bottom:4px; font-family:'IBM Plex Mono',monospace; }
+  .bar-labels { display:flex; gap:12px; margin-top:8px; }
+  .bar-label { flex:1; text-align:center; font-size:12px; color:var(--ink-soft); }
+  .err { background:#F3E2D6; color:#7A3E2A; border-radius:10px; padding:12px 14px; font-size:13.5px; margin-bottom:16px; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(35,48,42,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .modal { background:var(--panel); border-radius:16px; padding:26px; width:320px; max-width:100%; box-shadow:0 20px 40px rgba(0,0,0,.2); }
+  .pin-input { width:100%; font-size:22px; letter-spacing:8px; text-align:center; padding:10px 0; border-radius:10px; border:1.5px solid var(--line); margin-bottom:8px; font-family:'IBM Plex Mono',monospace; }
+  .pin-input.error { border-color:var(--clay); }
+  .pin-error { color:var(--clay); font-size:12.5px; margin:0 0 8px; }
+  .close-btn { background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:18px; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================== LAGRING ============================== */
+const LS_KEY = 'calmtube.v1';
+const DEFAULT_TOPICS = ['bygga och pyssla för barn','experiment för barn','rita för barn','godnattsaga','laga mat med barn','djur och natur för barn'];
+const AGE_PRESETS = { '4–6 år':25, '7–9 år':40, '10–12 år':55 };
+const DEFAULTS = {
+  apiKey:'', demo:false, pin:'1234',
+  settings:{ maxStim:40, blockShorts:true, autoplayOff:true, approvedOnly:false, switchLimit:5, ageProfile:'7–9 år', topics:DEFAULT_TOPICS },
+  approved:{}, cache:{ ts:0, videos:[] }, log:[], switches:{ date:'', used:0 }
+};
+function loadState(){
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const o = JSON.parse(raw);
+      return Object.assign({}, DEFAULTS, o, { settings:Object.assign({}, DEFAULTS.settings, o.settings||{}) });
+    }
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(DEFAULTS));
+}
+function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e) {} }
+let S = loadState();
+const U = { view:'child', unlocked:false, pinOpen:false, pinError:false, selectedId:null, ended:false, loading:false, error:'', notice:'' };
+let player = null;
+
+/* ============================== DEMO-DATA ============================== */
+const DEMO = [
+  { id:'d1', title:'Bygg en fågelholk från grunden', channel:'Snickarverkstan', durationSec:492, icon:'🪵', stim:18 },
+  { id:'d2', title:'Experiment: vulkanutbrott hemma', channel:'Nyfikna Labbet', durationSec:400, icon:'🌋', stim:25 },
+  { id:'d3', title:'Rita djur steg för steg', channel:'Rita med Mia', durationSec:725, icon:'🎨', stim:15 },
+  { id:'d4', title:'SNABBASTE FLIPPEN NÅGONSIN 😱🔥', channel:'HypeClipz', durationSec:38, icon:'🤸', stim:92, isShort:true },
+  { id:'d5', title:'Bygg med klossar: rymdraket', channel:'Klossbygget', durationSec:560, icon:'🚀', stim:30 },
+  { id:'d6', title:'GALEN PRANK PÅ LILLEBROR!!!', channel:'SyskonKaos', durationSec:252, icon:'😱', stim:85 },
+  { id:'d7', title:'Lugn saga: björnen som inte kunde sova', channel:'Godnattsagor', durationSec:420, icon:'🐻', stim:8 },
+  { id:'d8', title:'När allt blir till lava (specialavsnitt)', channel:'BlockGamer', durationSec:930, icon:'🎮', stim:78 },
+  { id:'d9', title:'Laga pannkakor tillsammans', channel:'Köksknatten', durationSec:615, icon:'🥞', stim:20 },
+  { id:'d10', title:'REAGERAR på SKRÄMMANDE videor 😱', channel:'ReactionZone', durationSec:45, icon:'📱', stim:95, isShort:true },
+  { id:'d11', title:'Upptäck insekter i trädgården', channel:'Naturklubben', durationSec:660, icon:'🐞', stim:22 },
+  { id:'d12', title:'Piano för nybörjare — första låten', channel:'Musikskolan', durationSec:410, icon:'🎹', stim:12 },
+].map(v => Object.assign({ demo:true, isShort:false, madeForKids:false, thumb:'', reasons:['Demo-värde, inte beräknat'] }, v));
+
+/* ============================== STIMULANSPOÄNG ============================== */
+const CLICKBAIT = ['omg','galen','galet','chock','prank','challenge','utmaning','reagerar','reaction','insane','gone wrong','24 timmar','24 hours','extreme','extrem','skrämmande','scary','läskig','robux','skibidi','sigma','rizz','brainrot','brain rot','meme','du kommer inte tro',"you won't believe"];
+const CALM_WORDS = ['lugn','saga','godnatt','calm','relax','somna','pyssel','rita','bygg','experiment','natur','pannkak','baka','laga','musik','piano','pussel'];
+function emojiCount(s){ try { return (s.match(/\p{Extended_Pictographic}/gu)||[]).length; } catch(e){ return 0; } }
+function scoreVideo(v){
+  let s = 15; const r = [];
+  const title = v.title || '';
+  const letters = title.replace(/[^A-Za-zÅÄÖåäö]/g,'');
+  const upper = letters.replace(/[^A-ZÅÄÖ]/g,'');
+  if (letters.length >= 8 && upper.length/letters.length > 0.5) { s+=18; r.push('Rubriken har mycket VERSALER (+18)'); }
+  const ex = (title.match(/!/g)||[]).length;
+  if (ex) { const p=Math.min(12,ex*4); s+=p; r.push('Utropstecken i rubriken (+'+p+')'); }
+  const em = emojiCount(title);
+  if (em) { const p=Math.min(12,em*4); s+=p; r.push('Emojis i rubriken (+'+p+')'); }
+  const low = (title+' '+(v.tags||[]).join(' ')).toLowerCase();
+  const hits = CLICKBAIT.filter(w => low.includes(w));
+  if (hits.length) { const p=Math.min(30,hits.length*10); s+=p; r.push('Klickbete-ord: '+hits.slice(0,3).join(', ')+' (+'+p+')'); }
+  if (v.durationSec <= 60) { s+=25; r.push('Mycket kort klipp (+25)'); }
+  else if (v.durationSec <= 180) { s+=12; r.push('Kort video (+12)'); }
+  else if (v.durationSec <= 300) { s+=5; r.push('Ganska kort video (+5)'); }
+  if (v.isShort) { s+=12; r.push('Shorts-format (+12)'); }
+  const calm = CALM_WORDS.filter(w => low.includes(w));
+  if (calm.length) { const p=Math.min(25,calm.length*8); s-=p; r.push('Lugna ord: '+calm.slice(0,3).join(', ')+' (−'+p+')'); }
+  if (v.madeForKids) { s-=8; r.push('Markerad av kanalen som gjord för barn (−8)'); }
+  s = Math.max(0, Math.min(100, Math.round(s)));
+  if (!r.length) r.push('Inga signaler på hög stimulans hittades');
+  return { stim:s, reasons:r };
+}
+
+/* ============================== YOUTUBE API ============================== */
+function parseDuration(iso){
+  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso||'');
+  if (!m) return 0;
+  return (+m[1]||0)*86400 + (+m[2]||0)*3600 + (+m[3]||0)*60 + (+m[4]||0);
+}
+function fmtDuration(sec){
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  return h ? h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0') : m+':'+String(s).padStart(2,'0');
+}
+function friendlyError(reason, msg){
+  if (reason === 'quotaExceeded') return 'YouTubes dagsgräns för nyckeln är nådd. Försök igen i morgon, eller sänk antalet ämnen i Föräldravy.';
+  if (reason === 'keyInvalid' || /API key not valid/i.test(msg)) return 'Nyckeln godkändes inte. Kontrollera att du kopierade hela nyckeln.';
+  if (reason === 'accessNotConfigured' || reason === 'forbidden' || /not been used|disabled/i.test(msg)) return 'YouTube Data API v3 är inte aktiverat för nyckelns projekt, eller så blockerar nyckelns begränsningar anropet.';
+  return msg;
+}
+async function yt(path, params){
+  const url = new URL('https://www.googleapis.com/youtube/v3/'+path);
+  Object.keys(params).forEach(k => url.searchParams.set(k, params[k]));
+  url.searchParams.set('key', S.apiKey);
+  let res;
+  try { res = await fetch(url.toString()); } catch(e) { throw new Error('Kunde inte nå YouTube. Kontrollera internetanslutningen.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = data.error || {};
+    const reason = e.errors && e.errors[0] && e.errors[0].reason;
+    throw new Error(friendlyError(reason, e.message || ('Fel '+res.status)));
+  }
+  return data;
+}
+async function fetchVideos(){
+  const topics = S.settings.topics.slice(0,6);
+  const searches = await Promise.all(topics.map(q => yt('search', {
+    part:'snippet', type:'video', maxResults:'8', q:q, safeSearch:'strict',
+    videoEmbeddable:'true', relevanceLanguage:'sv', regionCode:'SE'
+  })));
+  const ids = [];
+  searches.forEach(d => (d.items||[]).forEach(it => { const id = it.id && it.id.videoId; if (id && ids.indexOf(id) < 0) ids.push(id); }));
+  if (!ids.length) return [];
+  const det = await yt('videos', { part:'snippet,contentDetails,statistics,status', id:ids.slice(0,50).join(','), maxResults:'50' });
+  const out = [];
+  (det.items||[]).forEach(it => {
+    const sn = it.snippet||{};
+    if (sn.liveBroadcastContent && sn.liveBroadcastContent !== 'none') return;
+    if (it.status && it.status.embeddable === false) return;
+    const durationSec = parseDuration(it.contentDetails && it.contentDetails.duration);
+    const th = sn.thumbnails||{};
+    const text = ((sn.title||'')+' '+(sn.description||'')+' '+(sn.tags||[]).join(' ')).toLowerCase();
+    const v = {
+      id:it.id, title:sn.title||'', channel:sn.channelTitle||'Okänd kanal', durationSec:durationSec,
+      thumb:(th.medium||th.default||{}).url||'', tags:(sn.tags||[]).slice(0,25),
+      madeForKids:!!(it.status && it.status.madeForKids), isShort:durationSec <= 60 || text.indexOf('#shorts') >= 0,
+      demo:false, icon:''
+    };
+    const sc = scoreVideo(v); v.stim = sc.stim; v.reasons = sc.reasons;
+    out.push(v);
+  });
+  return out;
+}
+async function refresh(force){
+  if (S.demo || !S.apiKey) return;
+  const fresh = Date.now() - S.cache.ts < 6*3600*1000;
+  if (fresh && !force && S.cache.videos.length) { ensureApproved(); return; }
+  U.loading = true; U.error = ''; render();
+  try {
+    const vids = await fetchVideos();
+    S.cache = { ts:Date.now(), videos:vids };
+    ensureApproved(); save();
+    if (!vids.length) U.error = 'Inga videor hittades för ämnena. Prova andra ämnen i Föräldravy.';
+  } catch(e) { U.error = e.message; }
+  U.loading = false; render();
+}
+
+/* ============================== HJÄLPARE ============================== */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function allVideos(){ return S.demo ? DEMO : S.cache.videos; }
+function ensureApproved(){ allVideos().forEach(v => { if (!(v.channel in S.approved)) S.approved[v.channel] = v.stim <= 40; }); }
+function whyHidden(v){
+  if (v.stim > S.settings.maxStim) return 'För hög stimulans ('+v.stim+' > '+S.settings.maxStim+')';
+  if (S.settings.blockShorts && v.isShort) return 'Shorts blockeras';
+  if (S.settings.approvedOnly && !S.approved[v.channel]) return 'Kanalen är inte godkänd';
+  return '';
+}
+function visible(){ return allVideos().filter(v => !whyHidden(v)).sort((a,b) => a.stim - b.stim); }
+function today(){ return new Date().toLocaleDateString('sv-SE'); }
+function switchesUsed(){ return S.switches.date === today() ? S.switches.used : 0; }
+function switchesLeft(){ return S.settings.switchLimit - switchesUsed(); }
+function stimColor(sc){ return sc <= 30 ? 'var(--sage-dark)' : sc <= 60 ? 'var(--amber)' : 'var(--clay)'; }
+function dial(score, size){
+  const stroke = Math.max(5, size*0.1), radius = (size-stroke)/2, circ = 2*Math.PI*radius;
+  const prog = Math.min(100,Math.max(0,score))/100*circ;
+  return '<div style="width:'+size+'px;height:'+size+'px;position:relative;flex-shrink:0;">'
+    + '<svg width="'+size+'" height="'+size+'" style="transform:rotate(-90deg)"><circle cx="'+size/2+'" cy="'+size/2+'" r="'+radius+'" fill="none" stroke="#DCE3D9" stroke-width="'+stroke+'"/>'
+    + '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+radius+'" fill="none" stroke="'+stimColor(score)+'" stroke-width="'+stroke+'" stroke-dasharray="'+prog+' '+circ+'" stroke-linecap="round"/></svg>'
+    + '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><span style="font-family:\'IBM Plex Mono\',monospace;font-weight:600;font-size:'+size*0.28+'px;">'+score+'</span></div></div>';
+}
+function toggle(key, label, desc){
+  const on = S.settings[key];
+  return '<div class="toggle-row"><div><div class="toggle-label">'+label+'</div><div class="toggle-desc">'+desc+'</div></div>'
+    + '<button class="switch '+(on?'on':'')+'" data-a="toggle" data-k="'+key+'" aria-pressed="'+on+'" aria-label="'+label+'"><span class="switch-knob"></span></button></div>';
+}
+
+/* ============================== VYER ============================== */
+function render(){
+  if (player && player.destroy) { try { player.destroy(); } catch(e){} }
+  player = null;
+  const needSetup = !S.apiKey && !S.demo;
+  let main;
+  if (needSetup) main = setupView();
+  else main = U.view === 'child' ? childView() : (U.unlocked ? parentView() : childView());
+  document.getElementById('app').innerHTML =
+    '<header><div class="header-inner"><div class="logo"><div class="logo-icon">🍃</div><span class="logo-text">CalmTube</span></div>'
+    + (needSetup ? '' : '<div class="tabbar"><button class="tab-btn '+(U.view==='child'?'active':'')+'" data-a="view" data-v="child">Barnvy</button>'
+    + '<button class="tab-btn '+(U.view==='parent'?'active':'')+'" data-a="parent">'+(U.unlocked?'🔓':'🔒')+' Föräldravy</button></div>')
+    + '</div></header><main>'+main+'</main>'+(U.pinOpen ? pinModal() : '');
+  const sel = allVideos().find(v => v.id === U.selectedId);
+  if (U.view === 'child' && sel && !sel.demo && !U.ended) mountPlayer(sel.id);
+  if (U.pinOpen) { const el = document.getElementById('pin'); if (el) el.focus(); }
+}
+
+function setupView(){
+  return '<div class="card" style="max-width:520px;margin:0 auto;">'
+    + '<h2 style="font-size:22px;margin-bottom:8px;">Välkommen till CalmTube</h2>'
+    + '<p class="muted" style="font-size:14px;line-height:1.5;margin:0 0 16px;">Klistra in din YouTube-nyckel för att få riktiga videor med beräknad stimulanspoäng. Nyckeln sparas bara i den här webbläsaren och skickas bara till YouTube.</p>'
+    + (U.error ? '<div class="err">'+esc(U.error)+'</div>' : '')
+    + '<input id="keyinput" class="full" type="password" autocomplete="off" placeholder="Din YouTube API-nyckel" style="margin-bottom:10px;">'
+    + '<button class="btn full" data-a="savekey">'+(U.loading?'Kontrollerar…':'Spara och hämta videor')+'</button>'
+    + '<p class="muted" style="text-align:center;margin:14px 0 8px;">Ingen nyckel?</p>'
+    + '<button class="btn btn-ghost full" data-a="demo">Prova med demo-data</button></div>';
+}
+
+function childView(){
+  const vids = visible();
+  const sel = allVideos().find(v => v.id === U.selectedId) || null;
+  const left = switchesLeft();
+  let player_html = '';
+  if (sel) {
+    let area;
+    if (U.ended) area = '<div class="endcard">'+(S.settings.autoplayOff ? 'Videon är slut. Autoplay är avstängt, så välj en ny video nedan.' : 'Videon är slut. Nästa lugna video startar snart…')+'</div>';
+    else if (sel.demo) area = '<div class="demo-thumb">'+esc(sel.icon)+'</div>';
+    else area = '<div class="player" id="playerbox"></div>';
+    player_html = '<div class="card" style="margin-bottom:20px;">'+area
+      + '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;margin-top:14px;">'
+      + '<div style="min-width:0;"><h2 style="font-size:18px;margin-bottom:4px;">'+esc(sel.title)+'</h2><div class="muted">'+esc(sel.channel)+' · '+fmtDuration(sel.durationSec)+'</div>'
+      + (sel.demo && !U.ended ? '<button class="btn btn-ghost btn-sm" style="margin-top:10px;" data-a="end">Simulera att videon tar slut</button>' : '')
+      + '</div>'+dial(sel.stim,60)+'</div></div>';
+  }
+  let grid;
+  if (U.loading) grid = '<div class="empty-state">Hämtar videor…</div>';
+  else if (!vids.length) grid = '<div class="empty-state">Inga videor matchar just nu. Be en vuxen justera inställningarna i Föräldravy.</div>';
+  else grid = '<div class="video-grid">'+vids.map(v => {
+    const isSel = sel && sel.id === v.id, disabled = !isSel && left <= 0;
+    return '<button class="video-card '+(isSel?'selected':'')+' '+(disabled?'disabled':'')+'" '+(disabled?'disabled':'')+' data-a="pick" data-id="'+esc(v.id)+'">'
+      + '<div class="thumb-small">'+(v.thumb ? '<img src="'+esc(v.thumb)+'" alt="" loading="lazy">' : esc(v.icon))
+      + '<span class="dial-corner">'+dial(v.stim,32)+'</span></div>'
+      + '<div><div class="vtitle">'+esc(v.title)+'</div><div class="vmeta">'+esc(v.channel)+' · '+fmtDuration(v.durationSec)+'</div></div></button>';
+  }).join('')+'</div>';
+  return (U.error ? '<div class="err">'+esc(U.error)+'</div>' : '') + player_html
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;"><h3 style="font-size:17px;">Videor för dig</h3>'
+    + '<span class="pill '+(left<=1?'pill-warn':'pill-calm')+'">'+Math.max(0,left)+' av '+S.settings.switchLimit+' videor kvar idag</span></div>'
+    + grid + '<p class="muted" style="margin-top:18px;">Ingen oändlig scroll. Det här är alla videor som visas.</p>';
+}
+
+function weekData(){
+  const days = [];
+  for (let i=6;i>=0;i--) { const d = new Date(); d.setDate(d.getDate()-i); days.push({ key:d.toLocaleDateString('sv-SE'), label:d.toLocaleDateString('sv-SE',{weekday:'short'}), n:0, sum:0 }); }
+  S.log.forEach(e => { const d = days.find(x => x.key === e.d); if (d) { d.n++; d.sum += e.stim; } });
+  return days;
+}
+
+function parentView(){
+  const s = S.settings, vids = visible(), all = allVideos();
+  const avg = vids.length ? Math.round(vids.reduce((t,v)=>t+v.stim,0)/vids.length) : 0;
+  const week = weekData(), maxN = Math.max(1, ...week.map(d=>d.n));
+  const channels = Array.from(new Set(all.map(v=>v.channel))).sort();
+  const cost = s.topics.length*100+1;
+  const scored = all.slice().sort((a,b)=>b.stim-a.stim);
+  return (U.error ? '<div class="err">'+esc(U.error)+'</div>' : '') + (U.notice ? '<div class="card" style="margin-bottom:16px;">'+esc(U.notice)+'</div>' : '')
+  + '<div class="parent-grid">'
+  + '<div class="card span2"><div class="row">'+dial(avg,84)
+    + '<div style="flex:1;min-width:200px;"><h2 style="font-size:19px;margin-bottom:4px;">Dagens sammanfattning</h2><p class="muted" style="margin:0;">Snittstimulans bland videor som barnet ser</p></div>'
+    + '<div class="stat"><div class="stat-label">Videor idag</div><div class="stat-value">'+switchesUsed()+' / '+s.switchLimit+'</div></div>'
+    + '<div class="stat"><div class="stat-label">Tillgängliga</div><div class="stat-value">'+vids.length+'</div></div>'
+    + '<div class="stat"><div class="stat-label">Åldersprofil</div><div class="stat-value">'+esc(s.ageProfile)+'</div></div>'
+    + '<button class="btn btn-ghost btn-sm" data-a="lock">🔒 Lås</button></div></div>'
+
+  + '<div class="card"><h3 style="font-size:17px;margin-bottom:14px;">⚙️ Regler</h3>'
+    + '<div style="margin-bottom:16px;"><div class="slider-row"><span>Max stimulansnivå</span><span id="maxlabel" style="font-family:\'IBM Plex Mono\',monospace;color:'+stimColor(s.maxStim)+'">'+s.maxStim+'</span></div>'
+    + '<input type="range" min="0" max="100" value="'+s.maxStim+'" data-set="maxStim" aria-label="Max stimulansnivå">'
+    + '<div class="muted" style="display:flex;justify-content:space-between;font-size:11.5px;"><span>Lugnt</span><span>Högstimulerande</span></div></div>'
+    + toggle('blockShorts','Blockera Shorts','Döljer kortformat helt.')
+    + toggle('autoplayOff','Autoplay av','Nästa video startar inte automatiskt.')
+    + toggle('approvedOnly','Endast godkända kanaler','Visa bara videor från kanaler du godkänt.')
+    + '<div style="margin-top:16px;"><div class="toggle-label" style="margin-bottom:6px;">Antal videor per dag</div><input type="number" min="1" max="30" value="'+s.switchLimit+'" data-set="switchLimit" style="width:90px;"></div>'
+    + '<div style="margin-top:16px;"><div class="toggle-label" style="margin-bottom:6px;">Åldersprofil</div><select class="full" data-set="ageProfile">'
+    + Object.keys(AGE_PRESETS).map(a => '<option '+(a===s.ageProfile?'selected':'')+'>'+a+'</option>').join('')+'</select>'
+    + '<div class="muted" style="margin-top:4px;">Att byta profil sätter ett rekommenderat värde på stimulansnivån.</div></div></div>'
+
+  + '<div class="card"><h3 style="font-size:17px;margin-bottom:14px;">🛡️ Godkända kanaler</h3>'
+    + (channels.length ? channels.map(ch => '<button class="channel-row" data-a="chan" data-ch="'+esc(ch)+'">'+esc(ch)+'<span class="checkbox '+(S.approved[ch]?'checked':'')+'">'+(S.approved[ch]?'✓':'')+'</span></button>').join('') : '<p class="muted">Inga kanaler än.</p>')
+    + '</div>'
+
+  + '<div class="card span2"><h3 style="font-size:17px;margin-bottom:6px;">🔎 Videokälla</h3>'
+    + '<p class="muted" style="margin:0 0 12px;">'+(S.demo ? 'Du använder demo-data.' : 'Videor hämtas från YouTube för ämnena nedan. Senast hämtat: '+(S.cache.ts ? new Date(S.cache.ts).toLocaleString('sv-SE') : 'aldrig')+'.')+'</p>'
+    + (S.demo ? '' : '<div class="toggle-label" style="margin-bottom:6px;">Ämnen (kommaseparerade, max 6)</div><input type="text" class="full" data-set="topics" value="'+esc(s.topics.join(', '))+'">'
+    + '<p class="muted" style="margin:6px 0 12px;">Varje hämtning använder ca '+cost+' av 10 000 enheter i YouTubes dagsgräns. Ändrade ämnen börjar gälla när du hämtar nya videor.</p>')
+    + '<div class="row">'+(S.demo ? '' : '<button class="btn btn-sm" data-a="reload">'+(U.loading?'Hämtar…':'Hämta nya videor')+'</button>')
+    + '<button class="btn btn-ghost btn-sm" data-a="resetkey">'+(S.demo ? 'Lägg in YouTube-nyckel' : 'Ta bort nyckel')+'</button></div></div>'
+
+  + '<div class="card span2"><h3 style="font-size:17px;margin-bottom:6px;">🧮 Så räknades poängen</h3>'
+    + '<p class="muted" style="margin:0 0 10px;">Regelbaserad uppskattning från rubrik, längd och taggar. Tryck på en video för att se varför.</p>'
+    + (scored.length ? scored.map(v => {
+        const why = whyHidden(v);
+        return '<details class="vrow"><summary>'+dial(v.stim,34)+'<div style="min-width:0;flex:1;"><div style="font-size:14px;font-weight:600;">'+esc(v.title)+'</div>'
+          + '<div class="muted" style="font-size:12px;">'+esc(v.channel)+' · '+(why ? '<span style="color:var(--clay)">Dold: '+esc(why)+'</span>' : 'Visas')+'</div></div></summary>'
+          + '<ul>'+v.reasons.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></details>';
+      }).join('') : '<p class="muted">Inga videor än.</p>')
+    + '</div>'
+
+  + '<div class="card span2"><h3 style="font-size:17px;margin-bottom:4px;">📈 Veckorapport</h3><p class="muted" style="margin:0 0 14px;">Antal påbörjade videor per dag. Färgen visar snittstimulans.</p>'
+    + '<div class="bar-chart">'+week.map(d => '<div class="bar-col"><span class="bar-value">'+d.n+'</span><div class="bar" style="height:'+(d.n/maxN*100)+'%;background:'+(d.n?stimColor(Math.round(d.sum/d.n)):'var(--line)')+';"></div></div>').join('')+'</div>'
+    + '<div class="bar-labels">'+week.map(d => '<div class="bar-label">'+esc(d.label)+'</div>').join('')+'</div></div>'
+
+  + '<div class="card span2"><h3 style="font-size:17px;margin-bottom:10px;">🔑 PIN-kod</h3><div class="row">'
+    + '<input id="newpin" type="password" inputmode="numeric" maxlength="4" placeholder="Ny PIN (4 siffror)" style="width:180px;"><button class="btn btn-ghost btn-sm" data-a="setpin">Byt PIN</button></div></div>'
+  + '</div>';
+}
+
+function pinModal(){
+  return '<div class="modal-overlay" data-a="closepin-bg"><div class="modal">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:18px;">🔒 Föräldrainloggning</h3><button class="close-btn" data-a="closepin" aria-label="Stäng">✕</button></div>'
+    + '<p class="muted" style="font-size:13.5px;line-height:1.5;margin:0 0 14px;">Ange PIN-kod för att öppna föräldrainställningar. Standardkod: 1234.</p>'
+    + '<input id="pin" class="pin-input '+(U.pinError?'error':'')+'" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">'
+    + (U.pinError ? '<p class="pin-error">Fel PIN-kod, försök igen.</p>' : '')
+    + '<button class="btn full" data-a="unlock">Lås upp</button></div></div>';
+}
+
+/* ============================== SPELARE ============================== */
+/* Spelaren ligger i en sandlåda utan popup- och sidbytesrättigheter, så länkar i YouTubes
+   spelare (logga, titel, "titta på YouTube") går inte att följa. Ett osynligt lager ovanpå
+   fångar alla tryck och styr bara spela/pausa, så barnet kommer inte åt förslag eller sök. */
+function mountPlayer(id){
+  const box = document.getElementById('playerbox'); if (!box) return;
+  const api = !!(window.YT && YT.Player);
+  const p = { enablejsapi:1, rel:0, modestbranding:1, playsinline:1, autoplay:1, controls:api?0:1, disablekb:1, iv_load_policy:3, fs:0 };
+  if (/^https?:$/.test(location.protocol)) p.origin = location.origin;
+  const qs = Object.keys(p).map(k => k+'='+encodeURIComponent(p[k])).join('&');
+  box.innerHTML = '<iframe id="ytframe" src="https://www.youtube.com/embed/'+encodeURIComponent(id)+'?'+qs+'"'
+    + ' sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media; picture-in-picture"'
+    + ' referrerpolicy="strict-origin-when-cross-origin" title="Videospelare"></iframe>'
+    + (api ? '<div class="tap" id="tap" role="button" aria-label="Spela eller pausa"><span class="ico">▶</span></div><button class="fsbtn" id="fsbtn" aria-label="Helskärm">⛶</button>' : '');
+  if (!api) return;
+  const tap = document.getElementById('tap');
+  player = new YT.Player('ytframe', { events:{ onStateChange: ev => {
+    if (ev.data === 0) handleEnd(); else tap.classList.toggle('paused', ev.data === 2);
+  } } });
+  tap.addEventListener('click', () => {
+    try { if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo(); } catch(e) {}
+  });
+  document.getElementById('fsbtn').addEventListener('click', () => {
+    const r = box.requestFullscreen || box.webkitRequestFullscreen; if (r) r.call(box);
+  });
+}
+(function loadYT(){
+  if (document.getElementById('yt-api')) return;
+  const t = document.createElement('script'); t.id = 'yt-api'; t.src = 'https://www.youtube.com/iframe_api'; t.onerror = function(){}; document.head.appendChild(t);
+})();
+
+/* ============================== HANDLINGAR ============================== */
+function startVideo(id){
+  const v = allVideos().find(x => x.id === id); if (!v) return;
+  if (S.switches.date !== today()) S.switches = { date:today(), used:0 };
+  S.switches.used++;
+  S.log.push({ d:today(), stim:v.stim, id:v.id, title:v.title });
+  S.log = S.log.slice(-300);
+  save();
+  U.selectedId = id; U.ended = false;
+  render();
+}
+function handleEnd(){
+  U.ended = true;
+  if (!S.settings.autoplayOff && switchesLeft() > 0) {
+    const pool = visible().filter(v => v.id !== U.selectedId);
+    if (pool.length) { const next = pool[Math.floor(Math.random()*pool.length)]; setTimeout(() => startVideo(next.id), 700); }
+  }
+  render();
+}
+async function trySaveKey(){
+  const val = (document.getElementById('keyinput').value||'').trim();
+  if (!val) { U.error = 'Klistra in nyckeln först.'; render(); return; }
+  S.apiKey = val; U.loading = true; U.error = ''; render();
+  try { await yt('videos', { part:'id', id:'dQw4w9WgXcQ' }); }
+  catch(e) { S.apiKey = ''; U.loading = false; U.error = e.message; render(); return; }
+  U.loading = false; save(); await refresh(true);
+}
+
+document.addEventListener('click', function(e){
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a;
+  if (a === 'closepin-bg') { if (e.target !== el) return; U.pinOpen = false; U.pinError = false; render(); return; }
+  switch (a) {
+    case 'view': U.view = el.dataset.v; U.selectedId = null; U.ended = false; render(); break;
+    case 'parent': if (U.unlocked) { U.view = 'parent'; U.selectedId = null; render(); } else { U.pinOpen = true; U.pinError = false; render(); } break;
+    case 'closepin': U.pinOpen = false; U.pinError = false; render(); break;
+    case 'unlock': {
+      const v = (document.getElementById('pin').value||'');
+      if (v === S.pin) { U.unlocked = true; U.pinOpen = false; U.pinError = false; U.view = 'parent'; U.selectedId = null; }
+      else U.pinError = true;
+      render(); break; }
+    case 'lock': U.unlocked = false; U.view = 'child'; render(); break;
+    case 'pick': if (el.dataset.id !== U.selectedId && switchesLeft() > 0) startVideo(el.dataset.id); break;
+    case 'end': handleEnd(); break;
+    case 'toggle': S.settings[el.dataset.k] = !S.settings[el.dataset.k]; save(); render(); break;
+    case 'chan': S.approved[el.dataset.ch] = !S.approved[el.dataset.ch]; save(); render(); break;
+    case 'savekey': trySaveKey(); break;
+    case 'demo': S.demo = true; ensureApproved(); save(); render(); break;
+    case 'reload': refresh(true); break;
+    case 'resetkey': S.apiKey = ''; S.demo = false; S.cache = { ts:0, videos:[] }; U.error = ''; U.unlocked = false; U.view = 'child'; save(); render(); break;
+    case 'setpin': {
+      const v = (document.getElementById('newpin').value||'');
+      if (/^\d{4}$/.test(v)) { S.pin = v; save(); U.notice = 'PIN-koden är ändrad.'; U.error = ''; }
+      else { U.error = 'PIN-koden måste vara exakt 4 siffror.'; U.notice = ''; }
+      render(); break; }
+  }
+});
+document.addEventListener('input', function(e){
+  if (e.target.dataset && e.target.dataset.set === 'maxStim') {
+    const l = document.getElementById('maxlabel'); if (l) { l.textContent = e.target.value; l.style.color = stimColor(+e.target.value); }
+  }
+});
+document.addEventListener('change', function(e){
+  const k = e.target.dataset && e.target.dataset.set; if (!k) return;
+  const val = e.target.value; U.notice = ''; U.error = '';
+  if (k === 'maxStim') S.settings.maxStim = +val;
+  else if (k === 'switchLimit') S.settings.switchLimit = Math.max(1, Math.min(30, +val || 1));
+  else if (k === 'ageProfile') { S.settings.ageProfile = val; S.settings.maxStim = AGE_PRESETS[val]; }
+  else if (k === 'topics') {
+    const t = val.split(',').map(x => x.trim()).filter(Boolean).slice(0,6);
+    S.settings.topics = t.length ? t : DEFAULT_TOPICS;
+  }
+  save(); render();
+});
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'pin') { document.querySelector('[data-a="unlock"]').click(); }
+  else if (e.target.id === 'keyinput') { trySaveKey(); }
+});
+
+/* ============================== START ============================== */
+ensureApproved();
+render();
+refresh(false);
+</script>
+</body>
+</html>
